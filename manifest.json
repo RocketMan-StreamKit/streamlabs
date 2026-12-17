@@ -11,7 +11,7 @@
     "uk": "Інтеграція StreamLabs: Socket API токен і донати в реальному часі."
   },
   "type": "platform.donation",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "RocketMan System",
   "icon": "logo.png",
   "permissions": [
