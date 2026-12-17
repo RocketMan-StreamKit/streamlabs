@@ -10,6 +10,7 @@ import {
   pushResubscription,
   pushSubscription,
 } from './dashboard-feed';
+import { reasonForError, STATUS_REASONS, type StatusReason } from './status-reason';
 
 type WsConnection = Awaited<ReturnType<(typeof network.websocket)['connect']>>;
 
@@ -420,7 +421,7 @@ export class StreamLabsSocketClient {
 
       ws.On('close', () => {
         if (!this.destroyed && this.connection === ws) {
-          this.scheduleReconnect();
+          this.scheduleReconnect(STATUS_REASONS.closed);
         }
       });
 
@@ -430,7 +431,7 @@ export class StreamLabsSocketClient {
     } catch (error) {
       this.clearPingTimer();
       if (options.allowReconnect && !this.destroyed) {
-        this.scheduleReconnect();
+        this.scheduleReconnect(reasonForError(error));
         return;
       }
       throw error;
@@ -505,10 +506,11 @@ export class StreamLabsSocketClient {
 
   /**
    * Schedules a background reconnect after a dropped live connection.
+   * @param reason Localized reason shown in the status hover while reconnecting.
    * @example
-   * this.scheduleReconnect();
+   * this.scheduleReconnect(STATUS_REASONS.closed);
    */
-  private scheduleReconnect() {
+  private scheduleReconnect(reason?: StatusReason) {
     if (this.destroyed || this.reconnectTimer) {
       return;
     }
@@ -519,7 +521,7 @@ export class StreamLabsSocketClient {
 
     status.Update({
       current: 'connecting',
-      message: {
+      message: reason ?? {
         en: 'Reconnecting to StreamLabs...',
         ru: 'Переподключение к StreamLabs...',
         uk: 'Перепідключення до StreamLabs...',
@@ -531,14 +533,7 @@ export class StreamLabsSocketClient {
       void this.connect({ allowReconnect: true })
         .then(() => {
           if (!this.destroyed) {
-            status.Update({
-              current: 'online',
-              message: {
-                en: 'StreamLabs',
-                ru: 'StreamLabs',
-                uk: 'StreamLabs',
-              },
-            });
+            status.Update({ current: 'online', message: undefined });
           }
         })
         .catch(() => {

@@ -1,6 +1,7 @@
 import { StreamLabsApi } from './api';
 import { notifyConnectionStatus } from './status-notify';
 import { StreamLabsSocketClient } from './socket-client';
+import { reasonForError } from './status-reason';
 
 /** Guards against overlapping start attempts. */
 let starting = false;
@@ -47,26 +48,16 @@ export const startStreamLabsTracking = async () => {
     activeToken = token;
     await socketClient.start();
 
-    status.Update({
-      current: 'online',
-      message: { en: 'StreamLabs', ru: 'StreamLabs', uk: 'StreamLabs' },
-    });
+    status.Update({ current: 'online', message: undefined });
     notifyConnectionStatus('online');
 
     console.log('[StreamLabs] Socket tracking started');
   } catch (error) {
     console.error('StreamLabs tracking failed to start:', error);
     activeToken = null;
-    status.Update({
-      current: 'error',
-      message: {
-        en: 'Failed to connect to StreamLabs',
-        ru: 'Не удалось подключиться к StreamLabs',
-        uk: 'Не вдалося підключитися до StreamLabs',
-      },
-    });
     notifyConnectionStatus('error');
-    stopStreamLabsTracking({ notify: false });
+    stopStreamLabsTracking({ notify: false, keepStatus: true });
+    status.Update({ current: 'error', message: reasonForError(error) });
   } finally {
     starting = false;
   }
@@ -75,14 +66,20 @@ export const startStreamLabsTracking = async () => {
 /**
  * Stops the Socket.IO client and marks the addon offline.
  * @param options.notify When `false`, skips the offline notification toast.
+ * @param options.keepStatus When `true`, keeps the status already set by the caller (e.g. error with a reason).
  * @example
  * stopStreamLabsTracking();
  */
-export const stopStreamLabsTracking = (options?: { notify?: boolean }) => {
+export const stopStreamLabsTracking = (options?: {
+  notify?: boolean;
+  keepStatus?: boolean;
+}) => {
   socketClient?.stop();
   socketClient = null;
   activeToken = null;
-  status.Update({ current: 'offline' });
+  if (!options?.keepStatus) {
+    status.Update({ current: 'offline', message: undefined });
+  }
   if (options?.notify !== false) {
     notifyConnectionStatus('offline');
   }
