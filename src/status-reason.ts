@@ -24,6 +24,12 @@ export const STATUS_REASONS = {
     ru: 'Соединение со StreamLabs закрыто. Переподключение',
     uk: "З'єднання зі StreamLabs закрито. Перепідключення",
   },
+  /** Socket API token is not set. */
+  notConfigured: {
+    en: 'Not authorized. Enter the Socket API Token in the addon settings',
+    ru: 'Не авторизован. Укажите Socket API токен в настройках аддона',
+    uk: 'Не авторизовано. Вкажіть Socket API токен у налаштуваннях аддона',
+  },
 } satisfies Record<string, StatusReason>;
 
 /**

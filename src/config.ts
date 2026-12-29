@@ -6,6 +6,7 @@ import {
 } from './constants';
 import { pushDonation } from './dashboard-feed';
 import { formatAccountLabel, logoutFallback } from './locale';
+import { STATUS_REASONS } from './status-reason';
 import { startStreamLabsTracking, stopStreamLabsTracking } from './tracking';
 
 /**
@@ -120,7 +121,11 @@ export const RegenerateConfig = () => {
     if (access_token) {
       void startStreamLabsTracking();
     } else {
-      stopStreamLabsTracking();
+      stopStreamLabsTracking({ keepStatus: true });
+      status.Update({
+        current: 'offline',
+        message: STATUS_REASONS.notConfigured,
+      });
     }
 
     const fields: Parameters<typeof GenerateConfig>[0] = [];
